@@ -1,0 +1,27 @@
+# AgroVerde Inteligente — publicación web
+
+Esta carpeta contiene el prototipo web de AgroVerde listo para publicarse como sitio estático.
+
+## Publicarlo gratis con GitHub Pages
+
+1. Inicia sesión o crea una cuenta en https://github.com/
+2. Crea un repositorio nuevo llamado `agroverde` (puede ser público).
+3. En el repositorio, selecciona **Add file → Upload files**.
+4. Sube el archivo `index.html` de esta carpeta y confirma con **Commit changes**.
+5. Abre **Settings → Pages**.
+6. En **Build and deployment**, elige **Deploy from a branch**.
+7. Selecciona la rama `main` y la carpeta `/ (root)`, y pulsa **Save**.
+8. Espera unos minutos. GitHub mostrará la dirección pública, normalmente:
+   `https://TU-USUARIO.github.io/agroverde/`
+
+Reemplaza `TU-USUARIO` por tu usuario real de GitHub. Copia la dirección que GitHub muestre en Settings → Pages; esa es la que debes pegar en Word.
+
+## Qué hace el prototipo
+
+- Simula lecturas de humedad del suelo, temperatura, humedad ambiental e iluminación.
+- Muestra alertas y recomendaciones basadas en reglas demostrativas.
+- Permite pausar/reanudar la simulación, modificar valores y descargar lecturas en CSV.
+
+## Importante
+
+El prototipo funciona con datos simulados en el navegador. No está conectado a sensores físicos ni recopila datos reales del campo. Las alertas son demostrativas y deben calibrarse para cada cultivo y tipo de suelo.

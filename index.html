@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroVerde Inteligente | Panel IoT</title>
+<style>
+:root{--green:#176b45;--green2:#219765;--bg:#f3f7f4;--ink:#183329;--muted:#6b7d73;--line:#dce8df;--red:#c0392b;--amber:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+header{background:linear-gradient(115deg,#104b32,#218456);color:white;padding:22px max(20px,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.logo{font-size:30px;background:#ffffff20;padding:8px 12px;border-radius:12px}h1{font-size:22px;margin:0}header p{margin:3px 0 0;color:#d5eee0;font-size:13px}
+.status{border:1px solid #ffffff55;border-radius:20px;padding:7px 12px;font-size:12px}
+main{max-width:1200px;margin:22px auto;padding:0 18px 40px}.notice{background:#fff8e6;border:1px solid #f0d99c;border-radius:12px;padding:12px 15px;color:#73551b;font-size:13px;margin-bottom:18px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.toolbar label{font-size:13px;color:var(--muted)}
+select,button,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:white;color:var(--ink)}
+button{cursor:pointer;font-weight:600}button.primary{background:var(--green);border-color:var(--green);color:white}button:hover{filter:brightness(.97)}button:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #18332908}
+.metric-head{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.metric-icon{font-size:20px}.value{font-size:30px;font-weight:750;margin:12px 0 2px;letter-spacing:-1px}.sub{font-size:12px;color:var(--muted)}
+.section{margin-top:19px}.section h2{font-size:17px;margin:0 0 11px}.two{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+canvas{width:100%;height:230px;display:block}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.alert{padding:11px 12px;border-radius:10px;margin:8px 0;font-size:13px;border:1px solid}.alert.red{background:#fff1ef;border-color:#f2c5be;color:#963126}.alert.amber{background:#fff8e9;border-color:#f0d99c;color:#805b13}.alert.green{background:#eef8f1;border-color:#c9e5d1;color:#23633f}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.control label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.control input{width:100%;padding:0;accent-color:var(--green)}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#eaf4ed;color:#246441}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.ai{background:#f1f7ff;border:1px solid #d5e4f5;border-radius:12px;padding:14px;font-size:13px;white-space:pre-wrap;min-height:100px}
+.footer{color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.value{font-size:25px}main{padding:0 12px 30px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">🌱</div><div><h1>AgroVerde Inteligente</h1><p>Monitoreo IoT · análisis de datos · apoyo a decisiones agrícolas</p></div></div><div class="status" id="connection">● Simulador activo</div></header>
+<main>
+<div class="notice"><b>Prototipo académico:</b> las lecturas son simuladas, no provienen de sensores físicos. Los umbrales son demostrativos y deben calibrarse para cada cultivo, suelo y clima antes de usarse en campo.</div>
+<div class="toolbar">
+<label for="parcel">Parcela</label><select id="parcel"><option value="A">Parcela A</option><option value="B">Parcela B</option><option value="C">Parcela C</option></select>
+<button class="primary" id="toggle">⏸ Pausar simulación</button><button id="random">↻ Generar lectura</button><button id="csv">⇩ Exportar CSV</button>
+<span class="sub" id="updated" style="margin-left:auto">Esperando lectura…</span>
+</div>
+<div class="grid">
+<div class="card"><div class="metric-head"><span>Humedad del suelo</span><span class="metric-icon">💧</span></div><div class="value" id="soil">—</div><div class="sub">Porcentaje (%) · sensor simulado</div></div>
+<div class="card"><div class="metric-head"><span>Temperatura</span><span class="metric-icon">🌡️</span></div><div class="value" id="temp">—</div><div class="sub">Grados Celsius (°C)</div></div>
+<div class="card"><div class="metric-head"><span>Humedad ambiental</span><span class="metric-icon">☁️</span></div><div class="value" id="air">—</div><div class="sub">Porcentaje (%)</div></div>
+<div class="card"><div class="metric-head"><span>Iluminación</span><span class="metric-icon">☀️</span></div><div class="value" id="light">—</div><div class="sub">Escala relativa (lux simulado)</div></div>
+</div>
+<div class="section two">
+<div class="card"><h2>📈 Historial de mediciones</h2><canvas id="chart" width="800" height="260"></canvas><div class="chart-legend"><span><i class="dot" style="background:#23865b"></i>Humedad suelo</span><span><i class="dot" style="background:#e39b36"></i>Temperatura normalizada</span><span><i class="dot" style="background:#5389c6"></i>Humedad ambiental</span></div></div>
+<div class="card"><h2>🚨 Estado de la parcela</h2><div id="alerts"></div><h2 style="margin-top:18px">📋 Resumen</h2><div id="summary" class="sub">Se generarán alertas al recibir datos.</div></div>
+</div>
+<div class="section two">
+<div class="card"><h2>🎛️ Panel de prueba de sensores</h2><p class="sub">Mueve los controles para probar escenarios y generar alertas manualmente.</p>
+<div class="controls">
+<div class="control"><label>Humedad del suelo <b id="soilV">48%</b></label><input id="soilIn" type="range" min="5" max="100" value="48"></div>
+<div class="control"><label>Temperatura <b id="tempV">26°C</b></label><input id="tempIn" type="range" min="5" max="45" value="26"></div>
+<div class="control"><label>Humedad ambiental <b id="airV">60%</b></label><input id="airIn" type="range" min="10" max="100" value="60"></div>
+<div class="control"><label>Iluminación <b id="lightV">650</b></label><input id="lightIn" type="range" min="0" max="1000" value="650"></div>
+</div><button class="primary" id="apply" style="margin-top:14px">Aplicar valores de prueba</button></div>
+<div class="card"><h2>🤖 Asistente agrícola</h2><p class="sub">Recomendaciones basadas en reglas simples; no es un diagnóstico agronómico.</p><div class="ai" id="advice">Esperando datos para generar recomendaciones…</div><button id="copy" style="margin-top:10px">Copiar reporte</button></div>
+</div>
+<div class="section card"><h2>🗂️ Últimas lecturas registradas</h2><div style="overflow-x:auto"><table><thead><tr><th>Hora</th><th>Parcela</th><th>Suelo</th><th>Temp.</th><th>Humedad aire</th><th>Luz</th><th>Estado</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<p class="footer">Arquitectura de demostración: sensores simulados → red local/Wi‑Fi (conceptual) → registro local en el navegador → reglas de alerta → panel. Para conectar hardware real se requiere un microcontrolador ESP32, sensores compatibles, firmware y un servicio receptor MQTT/HTTP. Los datos se guardan en esta sesión del navegador y pueden exportarse a CSV.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let running=true, data=[], current='A', timer=null;
+const defaults={A:{soil:48,temp:26,air:60,light:650},B:{soil:86,temp:25,air:90,light:420},C:{soil:55,temp:27,air:62,light:650}};
+let vals={...defaults.A};
+function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function time(){return new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function status(v){if(v.soil<30)return ['Sequía probable','red'];if(v.soil>80)return ['Exceso de humedad','amber'];if(v.air>85)return ['Humedad ambiental alta','amber'];return ['Sin alerta por reglas','green']}
+function recommendation(v){
+ let a=[];
+ if(v.soil<30)a.push('Humedad de suelo baja: inspeccionar la tierra y verificar el funcionamiento del riego antes de programar un riego.');
+ if(v.soil>80)a.push('Humedad de suelo muy alta: revisar drenaje, acumulación de agua y frecuencia de riego.');
+ if(v.air>85)a.push('Humedad ambiental elevada: inspeccionar hojas y tallos para detectar síntomas; el sensor no confirma hongos ni plagas.');
+ if(v.temp>35)a.push('Temperatura elevada: comprobar signos de estrés térmico y revisar disponibilidad de agua.');
+ if(!a.length)a.push('Las variables están dentro de los rangos demostrativos configurados. Mantener monitoreo e inspección visual periódica.');
+ a.push('Validar las mediciones y consultar al responsable agrícola antes de realizar cambios importantes o aplicar productos.');
+ return a.map(x=>'• '+x).join('\\n');
+}
+function draw(){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height,p=36;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#e5eee8';ctx.fillStyle='#718078';ctx.font='12px system-ui';
+ for(let i=0;i<=4;i++){let y=p+(h-2*p)*i/4;ctx.beginPath();ctx.moveTo(p,y);ctx.lineTo(w-p,y);ctx.stroke();ctx.fillText(String(100-i*25),5,y+4)}
+ let d=data.filter(x=>x.parcel===current).slice(-30);if(d.length<2){ctx.fillText('Generando historial…',w/2-65,h/2);return}
+ const series=[['soil','#23865b',v=>v.soil],['temp','#e39b36',v=>v.temp/45*100],['air','#5389c6',v=>v.air]];
+ series.forEach(([key,color,fn])=>{ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2.5;d.forEach((v,i)=>{let x=p+(w-2*p)*i/(d.length-1),y=h-p-(h-2*p)*fn(v)/100;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
+}
+function render(){
+ $('soil').textContent=vals.soil+'%';$('temp').textContent=vals.temp+'°C';$('air').textContent=vals.air+'%';$('light').textContent=vals.light;
+ ['soil','temp','air','light'].forEach(k=>{$(k+'V').textContent=vals[k]+(k==='temp'?'°C':k==='light'?'': '%');$(k+'In').value=vals[k]});
+ let [s,cl]=status(vals);$('alerts').innerHTML='<div class="alert '+cl+'"><b>'+s+'</b><br>Clasificación automática según umbrales de demostración.</div>';
+ $('summary').textContent=`Parcela ${current}: suelo ${vals.soil}%, temperatura ${vals.temp}°C, humedad ambiental ${vals.air}%, iluminación ${vals.light}.`;
+ $('advice').textContent=recommendation(vals);$('updated').textContent='Actualizado: '+time();draw();
+}
+function record(){data.push({time:time(),parcel:current,...vals});if(data.length>500)data.shift();render();table()}
+function table(){$('rows').innerHTML=data.slice().reverse().slice(0,12).map(v=>{let s=status(v);return `<tr><td>${v.time}</td><td>${v.parcel}</td><td>${v.soil}%</td><td>${v.temp}°C</td><td>${v.air}%</td><td>${v.light}</td><td><span class="pill">${s[0]}</span></td></tr>`}).join('')}
+function randomize(){vals={soil:clamp(Math.round(vals.soil+(Math.random()-.5)*18),5,100),temp:clamp(Math.round(vals.temp+(Math.random()-.5)*5),5,45),air:clamp(Math.round(vals.air+(Math.random()-.5)*14),10,100),light:clamp(Math.round(vals.light+(Math.random()-.5)*120),0,1000)};record()}
+function start(){timer=setInterval(randomize,4000);running=true;$('toggle').textContent='⏸ Pausar simulación';$('connection').textContent='● Simulador activo'}
+function pause(){clearInterval(timer);running=false;$('toggle').textContent='▶ Reanudar simulación';$('connection').textContent='Ⅱ Simulación pausada'}
+$('parcel').addEventListener('change',e=>{current=e.target.value;vals={...defaults[current]};record()});
+$('toggle').onclick=()=>running?pause():start();$('random').onclick=randomize;
+['soil','temp','air','light'].forEach(k=>$(k+'In').addEventListener('input',e=>{$(k+'V').textContent=e.target.value+(k==='temp'?'°C':k==='light'?'':'%')}));
+$('apply').onclick=()=>{vals={soil:+$('soilIn').value,temp:+$('tempIn').value,air:+$('airIn').value,light:+$('lightIn').value};record()};
+$('csv').onclick=()=>{if(!data.length)return alert('Aún no hay lecturas.');let csv='hora,parcela,humedad_suelo_pct,temperatura_c,humedad_ambiental_pct,luz_simulada,estado\\n'+data.map(v=>[v.time,v.parcel,v.soil,v.temp,v.air,v.light,status(v)[0]].join(',')).join('\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='agroverde_lecturas.csv';a.click();URL.revokeObjectURL(a.href)};
+$('copy').onclick=()=>{let txt='REPORTE AGROVERDE - '+time()+'\\nParcela '+current+'\\n'+$('summary').textContent+'\\n'+$('advice').textContent;navigator.clipboard?.writeText(txt).then(()=>alert('Reporte copiado.')).catch(()=>alert(txt))};
+record();start();
+</script></body></html>
